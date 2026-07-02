@@ -9,25 +9,26 @@ class AiProxyController extends Controller
 {
     public function sendMessage(Request $request)
     {
-        // 2. La validación se llama desde la instancia $request
+        // 1. Validar el prompt
         $request->validate([
             'prompt' => 'required|string'
         ]);
 
-        // Hacer la petición al VPS
-        $response = Http::withHeaders([
-            'Authorization' => 'Bearer ' . env('VPS_AI_API_KEY'),
-            'Accept'        => 'application/json',
-        ])->post(env('VPS_AI_URL'), [
-            'prompt' => $request->prompt 
-        ]);
+        // 2. Hacer la petición al VPS (con timeout integrado)
+        $response = Http::timeout(60)
+            ->withHeaders([
+                'Authorization' => 'Bearer ' . env('VPS_AI_API_KEY'),
+                'Accept'        => 'application/json',
+            ])->post(env('VPS_AI_URL'), [
+                'prompt' => $request->prompt
+            ]);
 
-        // Devolver la respuesta al frontend
+        // 3. Devolver la respuesta al frontend
         if ($response->successful()) {
             return response()->json($response->json());
         }
 
-        // Manejo de errores
+        // 4. Manejo de errores
         return response()->json(['error' => 'Error al conectar con la IA'], $response->status());
     }
 }
